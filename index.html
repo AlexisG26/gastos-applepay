@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gastos Apple Pay</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gastos">
+<meta name="theme-color" content="#0f1720">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#0f1720; --card:#17212c; --line:#243241; --txt:#e8eef4; --mut:#8a9bab; --acc:#3fb68b;
+    --prado:#3fb68b; --kinto:#4a90e2; --prisma:#b46be0; --torre:#e0a23f; --personal:#e0607e; --sin:#6b7b8c;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       padding:env(safe-area-inset-top) 0 calc(80px + env(safe-area-inset-bottom))}
+  header{padding:16px 16px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  h1{font-size:20px;margin:0}
+  .mes{display:flex;align-items:center;gap:6px}
+  .mes button{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:10px;width:34px;height:34px;font-size:18px}
+  .mes span{min-width:110px;text-align:center;font-weight:600;text-transform:capitalize}
+  .total{margin:4px 16px 12px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+  .total small{color:var(--mut)} .total b{display:block;font-size:28px;margin-top:2px}
+  .total .usd{color:var(--mut);font-size:13px;margin-top:2px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 16px 14px}
+  .neg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer}
+  .neg.on{outline:2px solid var(--c)}
+  .neg .n{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+  .neg b{display:block;font-size:17px;margin-top:2px}
+  .alerta{margin:0 16px 12px;padding:10px 12px;border-radius:12px;background:#3a2f17;color:#f2c879;font-size:14px;display:none}
+  .dia{margin:14px 16px 6px;color:var(--mut);font-size:13px;text-transform:capitalize}
+  .item{margin:0 16px 8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center}
+  .item .info{flex:1;min-width:0}
+  .item .com{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .sub{color:var(--mut);font-size:12px}
+  .item .monto{font-weight:700;white-space:nowrap;text-align:right}
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 8px;border-radius:20px;background:#0f1720;border:1px solid var(--line);margin-top:4px}
+  .vacio{text-align:center;color:var(--mut);padding:40px 20px}
+  .barra{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(15,23,32,.95);border-top:1px solid var(--line)}
+  .barra button{flex:1;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:15px;font-weight:600}
+  .barra .pri{background:var(--acc);border-color:var(--acc);color:#05140e}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:10}
+  .modal.on{display:flex}
+  .hoja{background:var(--card);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+  .hoja h2{margin:0 0 12px;font-size:18px}
+  label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+  input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;font-size:16px}
+  .ops{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+  .ops button{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px}
+  .ops button.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,var(--bg))}
+  .fila{display:flex;gap:8px;margin-top:14px}
+  .fila button{flex:1;height:46px;border-radius:12px;border:none;font-size:15px;font-weight:600}
+  .ok{background:var(--acc);color:#05140e}.cancel{background:var(--line);color:var(--txt)}.borrar{background:#5a2330;color:#ffd3dc}
+  .check{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px}
+  .check input{width:20px;height:20px}
+  #login{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;z-index:20}
+  #login input{max-width:220px;text-align:center;font-size:24px;letter-spacing:8px}
+  #login button{width:220px;height:48px;border-radius:12px;border:none;background:var(--acc);color:#05140e;font-weight:700;font-size:16px}
+  .err{color:#ff8a9e;font-size:14px;min-height:20px}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h1>Gastos Apple Pay</h1>
+  <div style="color:var(--mut)">Ingrese su PIN</div>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+  <button onclick="entrar()">Entrar</button>
+  <div class="err" id="errLogin"></div>
+</div>
+
+<header>
+  <h1>Gastos</h1>
+  <div class="mes">
+    <button onclick="cambiarMes(-1)">‹</button>
+    <span id="mesTxt"></span>
+    <button onclick="cambiarMes(1)">›</button>
+  </div>
+</header>
+
+<div class="total">
+  <small id="totalLbl">Total del mes</small>
+  <b id="totalHNL">L 0.00</b>
+  <div class="usd" id="totalUSD"></div>
+</div>
+<div class="alerta" id="alerta"></div>
+<div class="grid" id="grid"></div>
+<div id="lista"></div>
+
+<div class="barra">
+  <button onclick="exportar()">Exportar</button>
+  <button class="pri" onclick="abrirNuevo()">+ Agregar</button>
+</div>
+
+<div class="modal" id="modal" onclick="if(event.target===this)cerrar()">
+  <div class="hoja">
+    <h2 id="mTitulo">Gasto</h2>
+    <label>¿De qué es este gasto?</label>
+    <div class="ops" id="mOps"></div>
+    <label>Comercio</label>
+    <input id="mCom" placeholder="Ej. Supermercado La Colonia">
+    <label>Monto (L)</label>
+    <input id="mMonto" inputmode="decimal" placeholder="0.00">
+    <label>Nota</label>
+    <input id="mNota" placeholder="Opcional">
+    <div id="mFechaBox"><label>Fecha</label><input id="mFecha" type="datetime-local"></div>
+    <div class="check" id="mRecBox"><input type="checkbox" id="mRec"><span>Siempre clasificar este comercio así</span></div>
+    <div class="fila">
+      <button class="borrar" id="mBorrar" onclick="borrar()">Borrar</button>
+      <button class="cancel" onclick="cerrar()">Cancelar</button>
+      <button class="ok" onclick="guardar()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ⚙️ CAMBIE ESTO por la dirección de su Worker
+const API = 'https://api-gastos.corporaciongutierrez.com';
+
+const NEG = [
+  {k:'Prado Alto', c:'var(--prado)'},
+  {k:'ProKinto',   c:'var(--kinto)'},
+  {k:'Prisma',     c:'var(--prisma)'},
+  {k:'Torre',      c:'var(--torre)'},
+  {k:'Personal',   c:'var(--personal)'},
+  {k:'Sin clasificar', c:'var(--sin)'},
+];
+const color = k => (NEG.find(n=>n.k===k)||NEG[5]).c;
+const L = n => 'L ' + Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt = (g) => g.moneda==='USD' ? '$ '+Number(g.monto).toFixed(2) : L(g.monto);
+const esc = s => String(s??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let PIN = '';
+try { PIN = localStorage.getItem('pinGastos') || ''; } catch(e) {}
+let mes = hoyHN().slice(0,7);
+let gastos = [];
+let filtro = null;
+let editando = null;
+let negSel = 'Sin clasificar';
+
+function hoyHN(){ return new Date(Date.now()-6*3600e3).toISOString().slice(0,19); }
+
+async function api(ruta, opt={}){
+  const r = await fetch(API+ruta, {...opt, headers:{'Content-Type':'application/json','X-Pin':PIN,...(opt.headers||{})}});
+  const d = await r.json().catch(()=>({}));
+  if (r.status===401){ mostrarLogin('PIN incorrecto'); throw new Error('401'); }
+  if (!r.ok) throw new Error(d.error||'Error');
+  return d;
+}
+
+function mostrarLogin(msg){ document.getElementById('login').style.display='flex'; document.getElementById('errLogin').textContent=msg||''; }
+
+async function entrar(){
+  PIN = document.getElementById('pin').value.trim();
+  try{
+    await api('/api/login');
+    try{ localStorage.setItem('pinGastos', PIN); }catch(e){}
+    document.getElementById('login').style.display='none';
+    cargar();
+  }catch(e){ if(e.message!=='401') mostrarLogin('No se pudo conectar'); }
+}
+
+function cambiarMes(d){
+  const [y,m] = mes.split('-').map(Number);
+  const f = new Date(y, m-1+d, 1);
+  mes = f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0');
+  cargar();
+}
+
+async function cargar(){
+  const [y,m] = mes.split('-').map(Number);
+  document.getElementById('mesTxt').textContent = new Date(y,m-1,1).toLocaleDateString('es-HN',{month:'long',year:'numeric'});
+  try{
+    const d = await api('/api/gastos?mes='+mes);
+    gastos = d.gastos||[];
+    pintar();
+  }catch(e){}
+}
+
+function pintar(){
+  const vis = filtro ? gastos.filter(g=>g.negocio===filtro) : gastos;
+  const sum = (arr,mon) => arr.filter(g=>g.moneda===mon).reduce((a,g)=>a+Number(g.monto),0);
+  document.getElementById('totalLbl').textContent = filtro ? 'Total · '+filtro : 'Total del mes';
+  document.getElementById('totalHNL').textContent = L(sum(vis,'HNL'));
+  const usd = sum(vis,'USD');
+  document.getElementById('totalUSD').textContent = usd ? '+ $ '+usd.toFixed(2)+' en dólares' : '';
+
+  const sinC = gastos.filter(g=>g.negocio==='Sin clasificar').length;
+  const al = document.getElementById('alerta');
+  al.style.display = sinC ? 'block':'none';
+  al.textContent = sinC ? `Tiene ${sinC} gasto${sinC>1?'s':''} sin clasificar. Tóquelo${sinC>1?'s':''} para asignarle${sinC>1?'s':''} negocio.` : '';
+
+  document.getElementById('grid').innerHTML = NEG.filter(n=>n.k!=='Sin clasificar'||sinC).map(n=>{
+    const arr = gastos.filter(g=>g.negocio===n.k);
+    return `<div class="neg ${filtro===n.k?'on':''}" style="--c:${n.c}" onclick="filtrar('${n.k}')">
+      <div class="n"><span class="dot"></span>${n.k} · ${arr.length}</div><b>${L(sum(arr,'HNL'))}</b></div>`;
+  }).join('');
+
+  if(!vis.length){ document.getElementById('lista').innerHTML = '<div class="vacio">No hay gastos este mes.<br>Cuando pague con Apple Pay, el Atajo los registra aquí.</div>'; return; }
+  let html='', diaAnt='';
+  for(const g of vis){
+    const dia = g.fecha.slice(0,10);
+    if(dia!==diaAnt){
+      const [y,m,d]=dia.split('-').map(Number);
+      html += `<div class="dia">${new Date(y,m-1,d).toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long'})}</div>`;
+      diaAnt=dia;
+    }
+    html += `<div class="item" onclick="abrir(${g.id})">
+      <div class="info">
+        <div class="com">${esc(g.comercio||'Sin comercio')}</div>
+        <div class="sub">${g.fecha.slice(11,16)}${g.tarjeta?' · '+esc(g.tarjeta):''}${g.nota?' · '+esc(g.nota):''}</div>
+        <span class="chip" style="--c:${color(g.negocio)}"><span class="dot"></span>${esc(g.negocio)}</span>
+      </div>
+      <div class="monto">${fmt(g)}</div></div>`;
+  }
+  document.getElementById('lista').innerHTML = html;
+}
+
+function filtrar(k){ filtro = filtro===k ? null : k; pintar(); }
+
+function pintarOps(){
+  document.getElementById('mOps').innerHTML = NEG.filter(n=>n.k!=='Sin clasificar').map(n=>
+    `<button style="--c:${n.c}" class="${negSel===n.k?'sel':''}" onclick="negSel='${n.k}';pintarOps()"><span class="dot"></span>${n.k}</button>`).join('');
+}
+
+function abrir(id){
+  editando = gastos.find(g=>g.id===id);
+  negSel = editando.negocio;
+  document.getElementById('mTitulo').textContent = 'Editar gasto';
+  document.getElementById('mCom').value = editando.comercio||'';
+  document.getElementById('mMonto').value = editando.monto;
+  document.getElementById('mNota').value = editando.nota||'';
+  document.getElementById('mFechaBox').style.display='none';
+  document.getElementById('mRecBox').style.display='flex';
+  document.getElementById('mRec').checked = false;
+  document.getElementById('mBorrar').style.display='block';
+  pintarOps();
+  document.getElementById('modal').classList.add('on');
+}
+
+function abrirNuevo(){
+  editando = null; negSel = filtro || 'Personal';
+  document.getElementById('mTitulo').textContent = 'Nuevo gasto';
+  ['mCom','mMonto','mNota'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('mFecha').value = hoyHN().slice(0,16);
+  document.getElementById('mFechaBox').style.display='block';
+  document.getElementById('mRecBox').style.display='none';
+  document.getElementById('mBorrar').style.display='none';
+  pintarOps();
+  document.getElementById('modal').classList.add('on');
+}
+
+function cerrar(){ document.getElementById('modal').classList.remove('on'); }
+
+async function guardar(){
+  const datos = {
+    negocio: negSel,
+    comercio: document.getElementById('mCom').value.trim(),
+    monto: document.getElementById('mMonto').value.trim() || '0',
+    nota: document.getElementById('mNota').value.trim(),
+  };
+  try{
+    if(editando){
+      datos.recordar = document.getElementById('mRec').checked;
+      await api('/api/gastos/'+editando.id, {method:'PUT', body:JSON.stringify(datos)});
+    }else{
+      datos.fecha = document.getElementById('mFecha').value+':00';
+      await api('/api/gastos', {method:'POST', body:JSON.stringify(datos)});
+    }
+    cerrar(); cargar();
+  }catch(e){ alert('No se pudo guardar: '+e.message); }
+}
+
+async function borrar(){
+  if(!editando || !confirm('¿Borrar este gasto?')) return;
+  try{ await api('/api/gastos/'+editando.id, {method:'DELETE'}); cerrar(); cargar(); }catch(e){}
+}
+
+function exportar(){
+  const vis = filtro ? gastos.filter(g=>g.negocio===filtro) : gastos;
+  const filas = [['Fecha','Comercio','Monto','Moneda','Negocio','Tarjeta','Nota']]
+    .concat(vis.map(g=>[g.fecha.replace('T',' '),g.comercio,g.monto,g.moneda,g.negocio,g.tarjeta,g.nota]));
+  const csv = '﻿'+filas.map(f=>f.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download = `gastos-${mes}${filtro?'-'+filtro.replace(/\s/g,''):''}.csv`;
+  a.click();
+}
+
+if(PIN){ document.getElementById('login').style.display='none'; cargar(); }
+document.getElementById('pin').addEventListener('keydown',e=>{ if(e.key==='Enter') entrar(); });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && PIN) cargar(); });
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
